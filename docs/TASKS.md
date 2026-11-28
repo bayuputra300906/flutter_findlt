@@ -1,0 +1,36 @@
+# DAFTAR TUGAS TEKNIS (TASKS BREAKDOWN) — FindIt
+**Aplikasi Pelaporan Barang Hilang & Ditemukan di Lingkungan Kampus**  
+**Pendekatan:** Vertical Slice Architecture | **Status Acuan:** Mengikat (Do Not Skip Steps)
+
+---
+
+## Prinsip Pengerjaan Task:
+1. **Urutan Vertical Slice:** Setiap slice mengintegrasikan lapisan UI, Provider, dan Data sehingga aplikasi selalu dalam kondisi *runnable* sejak Slice 1.
+2. **Satu Task Satu Waktu (Atomic Execution):** Pengerjaan dilakukan berurutan dari T01 tanpa melompati task atau menggabungkan task berbeda.
+3. **Disiplin Batas File (*Scope Boundary*):** Modifikasi file hanya boleh dilakukan pada berkas yang terdaftar di kolom *Berkas yang Boleh Diubah*.
+
+---
+
+## Tabel Rencana Tugas Teknis (Vertical Slices)
+
+| ID | Tujuan Task | Story & AC Terkait | Berkas yang Boleh Diubah | Cara Menguji | Status |
+| :---: | :--- | :---: | :--- | :--- | :---: |
+| **SLICE 1** | **Menampilkan Daftar dan Detail Laporan Barang (Akses Publik)** | | | | |
+| **T01** | Setup dependensi minimal (`provider`, `supabase_flutter`, `intl`, `image_picker`), inisialisasi aman Supabase config, dan konfigurasi tema FindIt. | US01-AC1 | `pubspec.yaml`, `lib/core/config/supabase_config.dart`, `lib/core/theme/app_theme.dart`, `lib/main.dart` | Jalankan `flutter pub get` dan `flutter analyze`, pastikan 0 issue dan baseline aplikasi berjalan tanpa error. | Pending |
+| **T02** | Buat entity model `ReportModel` lengkap dengan serialisasi JSON dan `ReportRepository` untuk fetch data laporan publik. | US01-AC1, US01-AC2, US01-AC3 | `lib/features/reports/data/models/report_model.dart`, `lib/features/reports/data/repositories/report_repository.dart` | Buat unit test serialisasi JSON ke objek Dart dan tes penanganan koneksi gagal pada repository. | Pending |
+| **T03** | Buat `ReportProvider` untuk mengelola state reaktif feed (kondisi loading, success, empty list, dan network error). | US01-AC1, US01-AC2, US01-AC3 | `lib/features/reports/presentation/providers/report_provider.dart`, `lib/app.dart` | Eksekusi unit/widget test provider untuk memverifikasi perubahan state saat pemanggilan data. | Pending |
+| **T04** | Implementasi Feed Screen dengan tab toggle (*Barang Hilang* vs *Barang Ditemukan*), kartu laporan, penanganan data kosong ("Laporan tidak ditemukan"), dan fallback offline. | US01-AC1, US01-AC2, US01-AC3 | `lib/features/reports/presentation/screens/feed_screen.dart`, `lib/features/reports/presentation/widgets/report_card.dart` | Jalankan aplikasi, verifikasi perpindahan toggle tab, pastikan kartu muncul rapi, dan uji UI saat data kosong/offline. | Pending |
+| **T05** | Implementasi Detail Report Screen yang menampilkan foto penuh, rincian lokasi kampus, deskripsi ciri khusus, tombol kontak pelapor (WhatsApp), serta identitas pengembang wajib. | US03-AC1, US03-AC2 | `lib/features/reports/presentation/screens/report_detail_screen.dart`, `lib/features/reports/presentation/screens/feed_screen.dart` | Ketuk kartu laporan dari feed, pastikan seluruh field detail tampil lengkap dan nomor kontak pelapor dapat dibuka. | Pending |
+| **SLICE 2** | **Pencarian Kata Kunci dan Filter Kategori/Lokasi (Akses Publik)** | | | | |
+| **T06** | Implementasi fungsi query pencarian kata kunci dan filter kategori serta lokasi kampus pada Repository & Provider. | US02-AC1, US02-AC2 | `lib/features/reports/data/repositories/report_repository.dart`, `lib/features/reports/presentation/providers/report_provider.dart` | Unit test query filter berdasarkan kategori, nama barang, dan lokasi spesifik kampus. | Pending |
+| **T07** | Implementasi widget Search Bar dan Chip Filter di Feed Screen dengan kecepatan respons < 2 detik dan pesan informatif saat hasil kosong. | US02-AC1, US02-AC2 | `lib/features/reports/presentation/screens/feed_screen.dart`, `lib/features/reports/presentation/widgets/filter_chips.dart` | Cari nama barang di search bar, pilih filter kategori, pastikan data tersaring < 2 detik, dan input kata acak untuk melihat pesan "Laporan tidak ditemukan". | Pending |
+| **SLICE 3** | **Registrasi dan Login Akun Pelapor via Supabase Auth** | | | | |
+| **T08** | Buat `AuthRepository` dan `AuthProvider` untuk registrasi akun, login email/password, logout, serta pemantauan sesi auth Supabase. | US04-AC1, US04-AC2 | `lib/features/auth/data/auth_repository.dart`, `lib/features/auth/presentation/providers/auth_provider.dart`, `lib/app.dart` | Jalankan unit test auth provider untuk skenario login berhasil, logout, dan penanganan kredensial salah. | Pending |
+| **T09** | Implementasi Layar Login dan Register dengan validasi form email/password dan penanganan pesan error yang ramah. | US04-AC1, US04-AC2 | `lib/features/auth/presentation/screens/login_screen.dart`, `lib/features/auth/presentation/screens/register_screen.dart`, `lib/features/reports/presentation/screens/feed_screen.dart` | Uji input password salah (muncul pesan error), lalu daftar akun baru dan login dengan kredensial benar hingga sesi tersimpan. | Pending |
+| **SLICE 4** | **Tambah Laporan Baru, Ubah, Hapus Laporan Sendiri, dan Pengujian RLS** | | | | |
+| **T10** | Implementasi fungsi pemilih gambar (`image_picker`) dan upload media foto laporan ke Supabase Storage bucket. | US05-AC1 | `lib/core/utils/image_picker_helper.dart`, `lib/features/reports/data/repositories/report_repository.dart` | Uji fungsi kompresi dan upload berkas gambar, pastikan public URL foto berhasil didapatkan. | Pending |
+| **T11** | Implementasi Layar Tambah Laporan Baru (Add Report Screen) dengan validasi lengkap 8 field data wajib. | US05-AC1, US05-AC2 | `lib/features/reports/presentation/screens/add_edit_report_screen.dart`, `lib/features/reports/presentation/screens/feed_screen.dart` | Submit form dengan field kosong (muncul peringatan validasi), lalu submit dengan data lengkap (laporan baru langsung tampil di feed teratas). | Pending |
+| **T12** | Implementasi Layar Laporan Saya (My Reports Screen) beserta formulir Edit dan tombol Hapus laporan milik akun aktif. | US06-AC1, US06-AC2 | `lib/features/reports/presentation/screens/my_reports_screen.dart`, `lib/features/reports/presentation/screens/add_edit_report_screen.dart` | Login sebagai Pengguna A, buka My Reports, ubah deskripsi barang, lalu coba hapus laporan; pastikan perubahan tersimpan di database. | Pending |
+| **T13** | Implementasi pengujian keamanan Row Level Security (RLS) di backend: simulasi Pengguna B mencoba memodifikasi/menghapus laporan milik Pengguna A. | US06-AC2 | `test/security/rls_security_test.dart`, `lib/features/reports/data/repositories/report_repository.dart` | Eksekusi automated test di mana client Pengguna B mengirimkan perintah UPDATE/DELETE ke ID laporan Pengguna A; pastikan ditolak 403 / RLS error. | Pending |
+| **SLICE 5** | **(Bonus) Mengubah Status Laporan Menjadi "Selesai" & Pembaruan Visual** | | | | |
+| **T14** | Implementasi tombol "Tandai Selesai" di My Reports dan pembaruan visual kartu (badge [SELESAI] abu-abu di feed dan detail). | US06-AC1 | `lib/features/reports/presentation/screens/my_reports_screen.dart`, `lib/features/reports/presentation/widgets/report_card.dart`, `lib/features/reports/presentation/screens/report_detail_screen.dart` | Tekan "Tandai Selesai" pada laporan aktif di My Reports; pastikan status di database berubah menjadi "completed" dan kartu di feed berlabel [SELESAI]. | Pending |
