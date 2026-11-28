@@ -96,7 +96,7 @@ class ReportDetailScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          report.isCompleted ? 'STATUS: SELESAI' : 'STATUS: AKTIF',
+                          report.isCompleted ? '[SELESAI]' : 'AKTIF',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,

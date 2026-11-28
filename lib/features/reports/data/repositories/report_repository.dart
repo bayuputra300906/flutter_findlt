@@ -1,8 +1,209 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../models/report_model.dart';
 
 class ReportRepository {
+  // =========================================================================
+  // T10: Upload foto ke Supabase Storage
+  // =========================================================================
+
+  /// Mengupload file gambar ke bucket "report-images" dan mengembalikan public URL.
+  /// Jika Supabase belum dikonfigurasi, mengembalikan empty string.
+  Future<String> uploadImage(File imageFile) async {
+    final client = SupabaseConfig.client;
+    if (client == null) {
+      debugPrint('uploadImage: Supabase belum dikonfigurasi, skip upload.');
+      return '';
+    }
+
+    try {
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}_${imageFile.path.split(Platform.pathSeparator).last}';
+      final bytes = await imageFile.readAsBytes();
+
+      await client.storage.from('report-images').uploadBinary(
+        fileName,
+        bytes,
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: false),
+      );
+
+      final publicUrl = client.storage.from('report-images').getPublicUrl(fileName);
+      debugPrint('uploadImage: berhasil → $publicUrl');
+      return publicUrl;
+    } catch (e) {
+      debugPrint('uploadImage error: $e');
+      rethrow;
+    }
+  }
+
+  // =========================================================================
+  // T11: Tambah laporan baru
+  // =========================================================================
+
+  /// Membuat laporan baru di tabel 'reports' (memerlukan autentikasi aktif).
+  Future<ReportModel> createReport({
+    required String type,
+    required String title,
+    required String category,
+    required String description,
+    required String campusLocation,
+    required DateTime incidentDate,
+    required String imageUrl,
+    required String contactPhone,
+  }) async {
+    final client = SupabaseConfig.client;
+    if (client == null) throw Exception('Supabase belum dikonfigurasi.');
+
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) throw Exception('Pengguna belum login.');
+
+    final payload = {
+      'user_id': userId,
+      'type': type,
+      'title': title,
+      'category': category,
+      'description': description,
+      'campus_location': campusLocation,
+      'incident_date': incidentDate.toIso8601String(),
+      'image_url': imageUrl,
+      'contact_phone': contactPhone,
+      'status': 'active',
+    };
+
+    final response = await client.from('reports').insert(payload).select().single();
+    return ReportModel.fromJson(response as Map<String, dynamic>);
+  }
+
+  // =========================================================================
+  // T12: Ambil laporan milik user, Edit, Hapus
+  // =========================================================================
+
+  /// Mengambil laporan milik akun yang sedang login.
+  Future<List<ReportModel>> getMyReports() async {
+    final client = SupabaseConfig.client;
+    if (client == null) return [];
+
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    try {
+      final response = await client
+          .from('reports')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+
+      return (response as List)
+          .map((item) => ReportModel.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      debugPrint('getMyReports error: $e');
+      rethrow;
+    }
+  }
+
+  /// Memperbarui laporan milik user aktif (RLS melindungi laporan user lain).
+  Future<ReportModel> updateReport({
+    required String reportId,
+    required String type,
+    required String title,
+    required String category,
+    required String description,
+    required String campusLocation,
+    required DateTime incidentDate,
+    required String imageUrl,
+    required String contactPhone,
+  }) async {
+    final client = SupabaseConfig.client;
+    if (client == null) throw Exception('Supabase belum dikonfigurasi.');
+
+    final payload = {
+      'type': type,
+      'title': title,
+      'category': category,
+      'description': description,
+      'campus_location': campusLocation,
+      'incident_date': incidentDate.toIso8601String(),
+      'image_url': imageUrl,
+      'contact_phone': contactPhone,
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+
+    final response = await client
+        .from('reports')
+        .update(payload)
+        .eq('id', reportId)
+        .select()
+        .single();
+
+    return ReportModel.fromJson(response as Map<String, dynamic>);
+  }
+
+  /// Menghapus laporan milik user aktif.
+  Future<void> deleteReport(String reportId) async {
+    final client = SupabaseConfig.client;
+    if (client == null) throw Exception('Supabase belum dikonfigurasi.');
+
+    await client.from('reports').delete().eq('id', reportId);
+  }
+
+  // =========================================================================
+  // T14: Tandai laporan sebagai Selesai
+  // =========================================================================
+
+  /// Mengubah status laporan dari "active" menjadi "completed".
+  /// RLS memastikan hanya pemilik laporan yang dapat melakukan ini.
+  Future<ReportModel> markAsCompleted(String reportId) async {
+    final client = SupabaseConfig.client;
+    if (client == null) throw Exception('Supabase belum dikonfigurasi.');
+
+    final response = await client
+        .from('reports')
+        .update({
+          'status': 'completed',
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', reportId)
+        .select()
+        .single();
+
+    return ReportModel.fromJson(response as Map<String, dynamic>);
+  }
+
+  // =========================================================================
+  // T13: Pengujian keamanan RLS
+  // =========================================================================
+
+  /// Mensimulasikan Pengguna B mencoba memodifikasi/menghapus laporan milik Pengguna A.
+  /// Supabase RLS akan menolak operasi ini; fungsi menangkap error dan mengembalikan
+  /// pesan penolakan yang ramah.
+  ///
+  /// [targetReportId] adalah ID laporan milik Pengguna A.
+  /// Mengembalikan pesan error jika RLS menolak, atau 'OK' jika (tidak seharusnya) berhasil.
+  Future<String> testRLSSecurity({required String targetReportId}) async {
+    final client = SupabaseConfig.client;
+    if (client == null) return 'Supabase belum dikonfigurasi.';
+
+    try {
+      // Mencoba UPDATE laporan milik user lain — seharusnya ditolak RLS
+      await client
+          .from('reports')
+          .update({'description': 'RLS_BREACH_ATTEMPT'})
+          .eq('id', targetReportId);
+
+      // Jika sampai sini berarti RLS TIDAK aktif / salah konfigurasi
+      debugPrint('testRLSSecurity: PERINGATAN — RLS tidak memblokir operasi ini!');
+      return 'PERINGATAN: RLS tidak aktif. Data berhasil diubah (konfigurasi salah).';
+    } on PostgrestException catch (e) {
+      debugPrint('testRLSSecurity: RLS aktif → ${e.message}');
+      return 'Akses ditolak: Anda tidak memiliki izin untuk mengubah laporan ini.';
+    } catch (e) {
+      debugPrint('testRLSSecurity error: $e');
+      return 'Akses ditolak: Anda tidak memiliki izin untuk mengubah laporan ini.';
+    }
+  }
+
   /// Mengambil daftar laporan dari Supabase dengan penanganan filter dan offline fallback
   Future<List<ReportModel>> getReports({
     String? type,

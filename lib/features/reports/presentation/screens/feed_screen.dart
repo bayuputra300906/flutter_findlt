@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/screens/login_screen.dart';
+import '../../../home/presentation/screens/about_screen.dart';
 import '../providers/report_provider.dart';
 import '../widgets/filter_chips.dart';
 import '../widgets/report_card.dart';
+import 'add_edit_report_screen.dart';
+import 'my_reports_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -29,9 +34,88 @@ class _FeedScreenState extends State<FeedScreen> {
     super.dispose();
   }
 
+  void _showAccountDialog(BuildContext context, AuthProvider authProvider) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: const Color(0xFF1E3A8A).withValues(alpha: 0.1),
+                child: const Icon(Icons.person, color: Color(0xFF1E3A8A)),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('Akun Pelapor', style: TextStyle(fontSize: 18)),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Email Pengguna:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(height: 2),
+              Text(
+                authProvider.userEmail,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle, size: 14, color: Colors.green.shade700),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Sesi Aktif (Supabase Auth)',
+                      style: TextStyle(color: Colors.green.shade800, fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await authProvider.signOut();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Anda telah keluar dari akun.')),
+                  );
+                }
+              },
+              icon: const Icon(Icons.logout, size: 16),
+              label: const Text('Keluar'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red.shade600,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final reportProvider = context.watch<ReportProvider>();
+    final authProvider = context.watch<AuthProvider>();
     final selectedType = reportProvider.selectedType;
     final isLostSelected = selectedType == 'lost';
     final hasActiveFilter = reportProvider.searchQuery.isNotEmpty || reportProvider.selectedCategory != 'Semua';
@@ -66,12 +150,75 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.info_outline_rounded),
+            tooltip: 'Tentang Aplikasi',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AboutScreen()),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Segarkan Laporan',
             onPressed: () {
               reportProvider.fetchReports();
             },
           ),
+          // Tombol Akun / Masuk (US04)
+          if (authProvider.isAuthenticated) ...[
+            // Tombol Laporan Saya (T12)
+            IconButton(
+              icon: const Icon(Icons.list_alt_rounded),
+              tooltip: 'Laporan Saya',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MyReportsScreen()),
+                );
+              },
+            ),
+            // Tombol Tambah Laporan (T11)
+            IconButton(
+              icon: const Icon(Icons.add_circle_rounded),
+              tooltip: 'Buat Laporan Baru',
+              onPressed: () async {
+                final changed = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AddEditReportScreen()),
+                );
+                if (changed == true) reportProvider.fetchReports();
+              },
+            ),
+            // Avatar akun
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                icon: const CircleAvatar(
+                  radius: 14,
+                  backgroundColor: Color(0xFF1E3A8A),
+                  child: Icon(Icons.person, size: 16, color: Colors.white),
+                ),
+                tooltip: 'Profil: ${authProvider.userEmail}',
+                onPressed: () => _showAccountDialog(context, authProvider),
+              ),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: () {
+                  authProvider.clearError();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                },
+                icon: const Icon(Icons.login, size: 16),
+                label: const Text('Masuk', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
         ],
       ),
       body: Column(
