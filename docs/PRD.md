@@ -80,7 +80,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ## 5. User Stories & Acceptance Criteria
 
-### US01: Menjelajahi Feed Laporan (Akses Publik)
+### US01: Menjelajahi Feed Laporan (Akses Publik) — *[Sumber Insight: I-03]*
 > **Sebagai** Pengguna Umum (Tamu/Civitas Kampus),  
 > **Saya ingin** melihat feed daftar laporan barang hilang dan ditemukan tanpa harus mendaftar atau login,  
 > **Agar** saya dapat mengetahui informasi barang hilang atau temuan di kampus secara langsung.
@@ -100,7 +100,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ---
 
-### US02: Pencarian dan Filter Laporan (Akses Publik)
+### US02: Pencarian dan Filter Laporan (Akses Publik) — *[Sumber Insight: I-01, I-03]*
 > **Sebagai** Pengguna Umum,  
 > **Saya ingin** mencari laporan berdasarkan kata kunci nama barang serta memfilter berdasarkan kategori dan lokasi kampus,  
 > **Agar** saya dapat menemukan barang spesifik dengan cepat tanpa menelusuri seluruh daftar.
@@ -116,7 +116,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ---
 
-### US03: Melihat Detail Laporan dan Kontak (Akses Publik)
+### US03: Melihat Detail Laporan dan Kontak (Akses Publik) — *[Sumber Insight: I-02, I-03]*
 > **Sebagai** Pengguna Umum,  
 > **Saya ingin** membuka halaman detail dari suatu laporan barang,  
 > **Agar** saya dapat membaca deskripsi ciri khusus secara mendalam dan memperoleh nomor kontak pelapor untuk konfirmasi.
@@ -132,7 +132,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ---
 
-### US04: Autentikasi Akun Pelapor
+### US04: Autentikasi Akun Pelapor — *[Sumber Insight: I-02]*
 > **Sebagai** Civitas Akademika,  
 > **Saya ingin** membuat akun dan masuk menggunakan email serta kata sandi,  
 > **Agar** saya memiliki hak akses resmi untuk mempublikasikan dan mengelola laporan barang.
@@ -148,7 +148,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ---
 
-### US05: Membuat Laporan Baru (Data Wajib Lengkap)
+### US05: Membuat Laporan Baru (Data Wajib Lengkap) — *[Sumber Insight: I-01, I-02]*
 > **Sebagai** Pelapor yang telah login,  
 > **Saya ingin** membuat laporan barang baru dengan mengunggah foto dan memasukkan seluruh rincian wajib,  
 > **Agar** pengumuman barang hilang atau temuan saya segera terbit di feed kampus.
@@ -164,7 +164,7 @@ Informasi kehilangan dan penemuan barang di lingkungan kampus saat ini terfragme
 
 ---
 
-### US06: Manajemen dan Otorisasi Laporan (Keamanan RLS)
+### US06: Manajemen dan Otorisasi Laporan (Keamanan RLS) — *[Sumber Insight: I-01]*
 > **Sebagai** Pembuat Laporan (Pengguna A),  
 > **Saya ingin** mengedit, menghapus, atau mengubah status laporan saya menjadi "Selesai",  
 > **Agar** status informasi barang selalu akurat dan terlindungi dari manipulasi pihak lain.

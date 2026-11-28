@@ -199,3 +199,16 @@ Sesuai aturan kerja efisiensi (*KISS & Minimal Dependencies*), proyek hanya meng
 | **`supabase_flutter`** | `^2.8.0` | SDK resmi Supabase untuk menangani PostgreSQL client, Auth session, dan pengunggahan Storage secara terintegrasi. |
 | **`intl`** | `^0.20.0` | Format tanggal & waktu kejadian (*incident_date*) sesuai lokalisasi Indonesia (misal: "28 Nov 2026, 14:30 WITA"). |
 | **`image_picker`** | `^1.1.2` | Mengambil foto bukti barang secara langsung dari Kamera ponsel atau Galeri perangkat pengguna. |
+
+---
+
+## 8. Keputusan Teknis (ADR)
+
+Berikut adalah 4 keputusan arsitektural utama (*Architecture Decision Records* mini) yang ditetapkan untuk menjaga keamanan, kesederhanaan, dan kemudahan pemeliharaan aplikasi FindIt:
+
+| ID | Keputusan | Alasan | Konsekuensi |
+| :--- | :--- | :--- | :--- |
+| **K1** | **Otorisasi & Isolasi Data lewat RLS Supabase** | Penegakan keamanan wajib dilakukan di sisi backend PostgreSQL agar manipulasi dari luar aplikasi klien tetap tertolak. | Setiap tabel wajib memiliki policy RLS yang teruji (`auth.uid() = user_id` untuk tulis/ubah/hapus). |
+| **K2** | **State Management menggunakan Provider** | Sederhana, didukung resmi oleh ekosistem Flutter, dan hemat *boilerplate* sehingga cocok untuk cakupan MVP. | Pengembang harus disiplin memisahkan logika bisnis di `Provider`/`Repository` dari widget UI. |
+| **K3** | **Penyimpanan Kredensial via `--dart-define`** | Menghindari kebocoran *secret* / API Key di repositori Git publik (*zero-tolerance credential leakage*). | Aplikasi harus dijalankan dan di-*build* dengan menyertakan *environment flag* (`SUPABASE_URL` & `SUPABASE_ANON_KEY`). |
+| **K4** | **Akses Publik *Read-Only* Tanpa Login** | Menurunkan *barrier to entry* bagi civitas kampus yang hanya ingin mengecek barang hilang atau temuan secara cepat. | Feed dan detail laporan dapat diakses publik tanpa token; hanya operasi tulis (`INSERT`/`UPDATE`/`DELETE`) yang mewajibkan autentikasi. |
