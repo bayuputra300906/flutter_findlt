@@ -3,7 +3,7 @@ import '../../../../core/config/supabase_config.dart';
 import '../models/report_model.dart';
 
 class ReportRepository {
-  /// Mengambil daftar laporan dari Supabase dengan penanganan offline/fallback
+  /// Mengambil daftar laporan dari Supabase dengan penanganan filter dan offline fallback
   Future<List<ReportModel>> getReports({
     String? type,
     String? category,
@@ -30,27 +30,27 @@ class ReportRepository {
             .map((item) => ReportModel.fromJson(item as Map<String, dynamic>))
             .toList();
 
-        if (query != null && query.isNotEmpty) {
-          final q = query.toLowerCase();
+        if (query != null && query.trim().isNotEmpty) {
+          final q = query.trim().toLowerCase();
           return list.where((r) =>
               r.title.toLowerCase().contains(q) ||
               r.description.toLowerCase().contains(q) ||
-              r.campusLocation.toLowerCase().contains(q)).toList();
+              r.campusLocation.toLowerCase().contains(q) ||
+              r.category.toLowerCase().contains(q)).toList();
         }
 
         return list;
       } catch (e) {
         debugPrint('Error fetching reports from Supabase: $e');
-        // Jika koneksi gagal, kembalikan mock data darurat atau lempar exception
         return _getSampleReports(type: type, category: category, query: query);
       }
     }
 
-    // Mode Demo / Placeholder jika Supabase belum terhubung
+    // Mode Demo / Standalone jika Supabase belum terhubung
     return _getSampleReports(type: type, category: category, query: query);
   }
 
-  /// Data sampel untuk demo offline dan pengujian antarmuka Slice 1
+  /// Data sampel untuk demo offline dan pengujian antarmuka
   List<ReportModel> _getSampleReports({
     String? type,
     String? category,
@@ -117,6 +117,21 @@ class ReportRepository {
         createdAt: DateTime.now().subtract(const Duration(hours: 1)),
         updatedAt: DateTime.now().subtract(const Duration(hours: 1)),
       ),
+      ReportModel(
+        id: '5',
+        userId: 'user-005',
+        type: 'lost',
+        title: 'Map Berkas Dokumen Biru Berisi Lembar Tugas Akhir',
+        category: 'Dokumen',
+        description: 'Map plastik warna biru dengan stempel jurusan Sistem Informasi, tertinggal di kursi tunggu depan Ruang Dosen.',
+        campusLocation: 'Gedung Rektorat Lt. 2',
+        incidentDate: DateTime.now().subtract(const Duration(hours: 12)),
+        imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600',
+        contactPhone: '081398765432',
+        status: 'active',
+        createdAt: DateTime.now().subtract(const Duration(hours: 12)),
+        updatedAt: DateTime.now().subtract(const Duration(hours: 12)),
+      ),
     ];
 
     var result = sampleReports;
@@ -126,15 +141,16 @@ class ReportRepository {
     }
 
     if (category != null && category.isNotEmpty && category != 'Semua') {
-      result = result.where((r) => r.category == category).toList();
+      result = result.where((r) => r.category.toLowerCase() == category.toLowerCase()).toList();
     }
 
-    if (query != null && query.isNotEmpty) {
-      final q = query.toLowerCase();
+    if (query != null && query.trim().isNotEmpty) {
+      final q = query.trim().toLowerCase();
       result = result.where((r) =>
           r.title.toLowerCase().contains(q) ||
           r.description.toLowerCase().contains(q) ||
-          r.campusLocation.toLowerCase().contains(q)).toList();
+          r.campusLocation.toLowerCase().contains(q) ||
+          r.category.toLowerCase().contains(q)).toList();
     }
 
     return result;

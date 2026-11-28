@@ -22,17 +22,40 @@ class ReportProvider extends ChangeNotifier {
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
 
-  /// Daftar laporan yang telah difilter berdasarkan tab aktif (Hilang vs Ditemukan)
+  /// Kategori yang tersedia di aplikasi
+  static const List<String> categories = [
+    'Semua',
+    'Elektronik',
+    'Kartu/Dompet',
+    'Kunci',
+    'Dokumen',
+    'Lainnya',
+  ];
+
+  /// Daftar laporan yang telah difilter berdasarkan tipe, kategori, dan kata kunci pencarian
   List<ReportModel> get filteredReports {
+    final query = _searchQuery.trim().toLowerCase();
+    final category = _selectedCategory.trim().toLowerCase();
+
     return _reports.where((report) {
+      // 1. Filter Tipe (Lost vs Found)
       final matchesType = report.type == _selectedType;
+      if (!matchesType) return false;
+
+      // 2. Filter Kategori
       final matchesCategory = _selectedCategory == 'Semua' ||
-          report.category.toLowerCase() == _selectedCategory.toLowerCase();
-      final matchesQuery = _searchQuery.isEmpty ||
-          report.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          report.description.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          report.campusLocation.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesType && matchesCategory && matchesQuery;
+          report.category.toLowerCase() == category;
+      if (!matchesCategory) return false;
+
+      // 3. Pencarian Kata Kunci Case-Insensitive (Judul, Deskripsi, Lokasi Kampus, Kategori)
+      if (query.isEmpty) return true;
+
+      final titleMatch = report.title.toLowerCase().contains(query);
+      final descMatch = report.description.toLowerCase().contains(query);
+      final locationMatch = report.campusLocation.toLowerCase().contains(query);
+      final categoryMatch = report.category.toLowerCase().contains(query);
+
+      return titleMatch || descMatch || locationMatch || categoryMatch;
     }).toList();
   }
 
@@ -44,7 +67,7 @@ class ReportProvider extends ChangeNotifier {
     }
   }
 
-  /// Ganti kategori laporan
+  /// Ganti kategori laporan yang dipilih
   void setSelectedCategory(String category) {
     if (_selectedCategory != category) {
       _selectedCategory = category;
@@ -52,9 +75,24 @@ class ReportProvider extends ChangeNotifier {
     }
   }
 
-  /// Update query pencarian
+  /// Update kata kunci pencarian
   void setSearchQuery(String query) {
     _searchQuery = query;
+    notifyListeners();
+  }
+
+  /// Bersihkan kata kunci pencarian
+  void clearSearch() {
+    if (_searchQuery.isNotEmpty) {
+      _searchQuery = '';
+      notifyListeners();
+    }
+  }
+
+  /// Reset semua filter ke default
+  void resetFilter() {
+    _selectedCategory = 'Semua';
+    _searchQuery = '';
     notifyListeners();
   }
 
